@@ -1,0 +1,63 @@
+name: Node CI (reusable)
+
+# Caller:
+#   jobs:
+#     node:
+#       uses: parsarazor/.github/.github/workflows/node-ci.yml@v1
+# Runs the package.json scripts that exist, in order: lint, typecheck, test, build.
+# Callers grant: contents: read
+
+on:
+  workflow_call:
+    inputs:
+      working-directory:
+        description: Directory containing package.json
+        type: string
+        default: "."
+      node-version:
+        description: Node version (setup-node syntax)
+        type: string
+        default: lts/*
+      scripts:
+        description: Space-separated package.json scripts to run when present
+        type: string
+        default: lint typecheck test build
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: install, lint, test, build
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ inputs.node-version }}
+      - name: Install dependencies
+        run: |
+          if [ -f pnpm-lock.yaml ]; then corepack enable && pnpm install --frozen-lockfile
+          elif [ -f yarn.lock ]; then corepack enable && yarn install --immutable
+          elif [ -f package-lock.json ]; then npm ci
+          else npm install
+          fi
+      - name: Run scripts
+        env:
+          SCRIPTS: ${{ inputs.scripts }}
+        run: |
+          pm=npm
+          [ -f pnpm-lock.yaml ] && pm=pnpm
+          [ -f yarn.lock ] && pm=yarn
+          for script in $SCRIPTS; do
+            if node -e "process.exit(require('./package.json').scripts?.[process.argv[1]] ? 0 : 1)" "$script"; then
+              echo "::group::$pm run $script"
+              "$pm" run "$script"
+              echo "::endgroup::"
+            fi
+          done

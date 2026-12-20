@@ -1,0 +1,44 @@
+name: Zig CI (reusable)
+
+# Caller:
+#   jobs:
+#     zig:
+#       uses: parsarazor/.github/.github/workflows/zig-ci.yml@v1
+# The Zig version comes from minimum_zig_version in build.zig.zon unless zig-version is set.
+# Callers grant: contents: read
+
+on:
+  workflow_call:
+    inputs:
+      working-directory:
+        description: Directory containing build.zig
+        type: string
+        default: "."
+      zig-version:
+        description: Zig version to install (empty = read build.zig.zon)
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: fmt, build, test
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: ${{ inputs.zig-version }}
+      - name: Formatting
+        run: zig fmt --check .
+      - name: Build
+        run: zig build
+      - name: Test
+        run: zig build test

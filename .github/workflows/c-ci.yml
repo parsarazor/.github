@@ -1,0 +1,60 @@
+name: C CI (reusable)
+
+# Caller:
+#   jobs:
+#     c:
+#       uses: parsarazor/.github/.github/workflows/c-ci.yml@v1
+#       with:
+#         test-command: make test   # put sanitizers (ASan/UBSan) in your test target
+# Callers grant: contents: read
+
+on:
+  workflow_call:
+    inputs:
+      build-command:
+        description: Build command (CC is set to the matrix compiler)
+        type: string
+        default: make
+      test-command:
+        description: Test command (CC is set to the matrix compiler)
+        type: string
+        default: make test
+      compilers:
+        description: JSON list of compilers to test with
+        type: string
+        default: '["gcc", "clang"]'
+      apt-packages:
+        description: Extra apt packages to install first (space-separated)
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: build-and-test (${{ matrix.cc }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        cc: ${{ fromJSON(inputs.compilers) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install packages
+        if: inputs.apt-packages != ''
+        env:
+          PACKAGES: ${{ inputs.apt-packages }}
+        run: sudo apt-get update && sudo apt-get install -y $PACKAGES
+      - name: Build
+        env:
+          CC: ${{ matrix.cc }}
+          BUILD_COMMAND: ${{ inputs.build-command }}
+        run: bash -c "$BUILD_COMMAND"
+      - name: Test
+        env:
+          CC: ${{ matrix.cc }}
+          TEST_COMMAND: ${{ inputs.test-command }}
+        run: bash -c "$TEST_COMMAND"

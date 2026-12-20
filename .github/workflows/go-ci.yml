@@ -1,0 +1,97 @@
+name: Go CI (reusable)
+
+# Caller:
+#   jobs:
+#     go:
+#       uses: parsarazor/.github/.github/workflows/go-ci.yml@v1
+# Callers grant: contents: read, pull-requests: read
+
+on:
+  workflow_call:
+    inputs:
+      working-directory:
+        description: Directory containing go.mod
+        type: string
+        default: "."
+      race:
+        description: Run tests with the race detector
+        type: boolean
+        default: true
+      lint:
+        description: Run golangci-lint (on PRs, only new issues fail)
+        type: boolean
+        default: true
+      vulncheck:
+        description: Run govulncheck
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: build, vet, fmt, test
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: ${{ inputs.working-directory }}/go.mod
+      - name: Build
+        run: go build ./...
+      - name: Vet
+        run: go vet ./...
+      - name: Formatting
+        run: |
+          unformatted="$(gofmt -l .)"
+          if [ -n "$unformatted" ]; then
+            printf 'Run gofmt on:\n%s\n' "$unformatted"
+            exit 1
+          fi
+      - name: Test
+        env:
+          RACE_FLAG: ${{ inputs.race && '-race' || '' }}
+        run: go test $RACE_FLAG ./...
+
+  lint:
+    name: golangci-lint
+    if: inputs.lint
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: ${{ inputs.working-directory }}/go.mod
+      - uses: golangci/golangci-lint-action@v9
+        with:
+          version: v2.16.0
+          working-directory: ${{ inputs.working-directory }}
+          only-new-issues: ${{ github.event_name == 'pull_request' }}
+
+  vulncheck:
+    name: govulncheck
+    if: inputs.vulncheck
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: ${{ inputs.working-directory }}/go.mod
+      - name: govulncheck
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.2.0 ./...
