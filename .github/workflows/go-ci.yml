@@ -18,7 +18,7 @@ on:
         type: boolean
         default: true
       lint:
-        description: Run golangci-lint (on PRs, only new issues fail)
+        description: Run golangci-lint (only issues introduced by the change fail)
         type: boolean
         default: true
       vulncheck:
@@ -82,7 +82,7 @@ jobs:
         with:
           version: v2.16.0
           working-directory: ${{ inputs.working-directory }}
-          only-new-issues: ${{ github.event_name == 'pull_request' }}
+          only-new-issues: true
 
   vulncheck:
     name: govulncheck

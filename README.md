@@ -7,7 +7,7 @@ Shared defaults for all of [@parsarazor](https://github.com/parsarazor)'s reposi
 
 | Workflow | Runs |
 | --- | --- |
-| [`go-ci.yml`](.github/workflows/go-ci.yml) | build, vet, gofmt, `go test -race`, golangci-lint (only new issues on PRs), govulncheck |
+| [`go-ci.yml`](.github/workflows/go-ci.yml) | build, vet, gofmt, `go test -race`, golangci-lint (only issues introduced by the change), govulncheck |
 | [`c-ci.yml`](.github/workflows/c-ci.yml) | your build and test commands on gcc and clang (put ASan/UBSan in the test target) |
 | [`node-ci.yml`](.github/workflows/node-ci.yml) | install from the lockfile, then the `lint`, `typecheck`, `test`, `build` scripts that exist |
 | [`zig-ci.yml`](.github/workflows/zig-ci.yml) | `zig fmt --check`, `zig build`, `zig build test` (version from `build.zig.zon`) |
