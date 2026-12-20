@@ -56,8 +56,13 @@ jobs:
           fi
       - name: Test
         env:
-          RACE_FLAG: ${{ inputs.race && '-race' || '' }}
-        run: go test $RACE_FLAG ./...
+          RACE: ${{ inputs.race }}
+        run: |
+          if [ "$RACE" = "true" ]; then
+            go test -race ./...
+          else
+            go test ./...
+          fi
 
   lint:
     name: golangci-lint

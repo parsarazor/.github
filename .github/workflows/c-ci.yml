@@ -47,7 +47,10 @@ jobs:
         if: inputs.apt-packages != ''
         env:
           PACKAGES: ${{ inputs.apt-packages }}
-        run: sudo apt-get update && sudo apt-get install -y $PACKAGES
+        run: |
+          read -ra packages <<< "$PACKAGES"
+          sudo apt-get update
+          sudo apt-get install -y "${packages[@]}"
       - name: Build
         env:
           CC: ${{ matrix.cc }}
