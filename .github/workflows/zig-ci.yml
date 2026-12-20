@@ -39,6 +39,8 @@ jobs:
       - name: Formatting
         run: zig fmt --check .
       - name: Build
+        if: success() || failure()
         run: zig build
       - name: Test
+        if: success() || failure()
         run: zig build test
